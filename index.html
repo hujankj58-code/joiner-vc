@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIOS ERA • Voice & Stream Controller</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        discord: {
+                            blurple: '#5865F2',
+                            blurpleHover: '#4752C4',
+                            bg: '#1E1F22',
+                            darker: '#111214',
+                            card: '#2B2D31',
+                            elevated: '#313338',
+                            hover: '#35373C',
+                            green: '#23A55A',
+                            yellow: '#F0B232',
+                            red: '#F23F43',
+                            muted: '#949BA4',
+                            text: '#F2F3F5'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0c10;
+            color: #F2F3F5;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 4K-Sharp Unblurred Background Video Layer */
+        #bg-video-container {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        #bg-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 1;
+            filter: saturate(1.18) contrast(1.08) brightness(1.04);
+            transition: opacity 0.35s ease;
+        }
+
+        #bg-video-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 42%, rgba(10, 11, 16, 0.02) 0%, rgba(10, 11, 16, 0.26) 100%);
+        }
+
+        /* Hide Background Animation Layer When Off */
+        html.bg-anim-off #bg-video-container,
+        html.bg-anim-off #bg-video-overlay {
+            display: none !important;
+        }
+
+        /* Animated Text for Second Slot */
+        @keyframes biosTextGlow {
+            0%, 100% {
+                color: #ffffff;
+                text-shadow: 0 0 8px rgba(255, 120, 145, 0.45), 0 0 18px rgba(200, 29, 55, 0.35);
+                transform: translateY(0px) scale(1);
+            }
+            50% {
+                color: #fda4af;
+                text-shadow: 0 0 14px rgba(251, 113, 133, 0.85), 0 0 26px rgba(225, 29, 72, 0.65);
+                transform: translateY(-1px) scale(1.03);
+            }
+        }
+
+        .animated-bios-text {
+            display: inline-block;
+            animation: biosTextGlow 2.4s ease-in-out infinite;
+            letter-spacing: 0.06em;
+        }
+
+        /* Transparent iOS Metal Glass Aesthetic with Animated Shimmer */
+        @keyframes metalSheenShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .pill-tab-bar {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(20, 22, 30, 0.24) 100%);
+            background-size: 200% 200%;
+            animation: metalSheenShift 9s ease infinite;
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow:
+                0 10px 28px rgba(0, 0, 0, 0.32),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+                inset 0 -1px 1.5px rgba(255, 255, 255, 0.08);
+            border-radius: 9999px;
+            padding: 6px;
+        }
+
+        .pill-tab-btn {
+            border-radius: 9999px;
+            padding: 9px 20px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.86);
+            transition: all 0.22s ease;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+        }
+
+        .pill-tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .pill-tab-btn.active {
+            background: linear-gradient(145deg, rgba(225, 38, 67, 0.72) 0%, rgba(158, 19, 41, 0.62) 60%, rgba(94, 9, 23, 0.68) 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 210, 220, 0.72);
+            box-shadow:
+                0 6px 20px rgba(200, 29, 55, 0.42),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+                inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-card {
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(15, 17, 24, 0.22) 100%);
+            background-size: 220% 220%;
+            animation: metalSheenShift 12s ease-in-out infinite;
+            backdrop-filter: blur(11px) saturate(145%);
+            -webkit-backdrop-filter: blur(11px) saturate(145%);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow:
+                0 12px 32px rgba(0, 0, 0, 0.28),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.07);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .glass-card.section-highlight {
+            border-color: rgba(255, 195, 206, 0.85);
+            box-shadow:
+                0 0 0 1px rgba(225, 45, 72, 0.42),
+                0 16px 38px rgba(0, 0, 0, 0.36),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
+        }
+
+        .glass-sub {
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(14, 16, 22, 0.24) 100%);
+            backdrop-filter: blur(8px) saturate(135%);
+            -webkit-backdrop-filter: blur(8px) saturate(135%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow:
+                inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+                0 4px 14px rgba(0, 0, 0, 0.16);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(17, 18, 20, 0.45);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c81d37;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(17, 18, 20, 0.75);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #c81d37;
+            margin-top: -5px;
+            border: 2px solid #F2F3F5;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        @keyframes pulseLive {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.65; transform: scale(0.96); }
+        }
+        .live-badge-pulse {
+            animation: pulseLive 1.8s infinite ease-in-out;
+        }
+
+        @keyframes speakingRing {
+            0%, 100% { box-shadow: 0 0 0 2px #23A55A, 0 0 12px rgba(35, 165, 90, 0.45); }
+            50% { box-shadow: 0 0 0 3px #23A55A, 0 0 18px rgba(35, 165, 90, 0.75); }
+        }
+        .speaking-ring {
+            animation: speakingRing 1.4s infinite ease-in-out;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(400%); }
+        }
+        .stream-scanline {
+            animation: scanline 4s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-[#c81d37] selection:text-white">
+
+    <!-- 4K-Clear Background Video Layer (supports assets/ or videos/ folder + root) -->
+    <div id="bg-video-container" aria-hidden="true">
+        <video id="bg-video" autoplay muted loop playsinline preload="auto">
+            <source src="assets/video_1.mp4" type="video/mp4">
+            <source src="videos/video_1.mp4" type="video/mp4">
+            <source src="video_1.mp4" type="video/mp4">
+        </video>
+    </div>
+    <div id="bg-video-overlay" aria-hidden="true"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-black/15 backdrop-blur-md border-b border-white/[0.16]">
+        <div class="max-w-[1560px] mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- 1st Pic Slot: Only "BIOS ERA" -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#c81d37] to-[#7d1122] border border-rose-300/35 flex items-center justify-center text-white shadow-lg shadow-rose-950/50 shrink-0 overflow-hidden">
+                    <img src="12533.jpg" alt="BIOS ERA Logo" class="w-full h-full object-cover">
+                </div>
+                <h1 class="text-lg sm:text-xl font-black tracking-wider text-white drop-shadow">BIOS ERA</h1>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- 2nd Pic Slot: Only Animated Text -->
+                <div class="px-4 py-1.5 rounded-full bg-black/45 border border-white/15 text-xs font-extrabold flex items-center">
+                    <span class="animated-bios-text font-black uppercase tracking-widest">ANIMATION</span>
+                </div>
+
+                <!-- Background Animation Toggle Button -->
+                <button type="button" id="anim-toggle-btn" onclick="toggleAnimations()" title="Toggle Background Animation"
+                    class="px-3.5 py-1.5 rounded-full glass-sub hover:border-white/35 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer">
+                    <i id="anim-toggle-icon" class="fa-solid fa-film text-emerald-400"></i>
+                    <span id="anim-toggle-label">Anim On</span>
+                </button>
+
+                <!-- Background Music Audio Toggle (iOS Metal Glass) -->
+                <button type="button" id="bg-music-btn" onclick="toggleBgMusic()" title="Toggle Background Video Music"
+                    class="px-3.5 py-1.5 rounded-full glass-sub hover:border-white/35 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer">
+                    <i id="bg-music-icon" class="fa-solid fa-volume-xmark text-rose-300"></i>
+                    <span id="bg-music-label">Music Off</span>
+                </button>
+
+                <!-- Active Online & VC Count Pill -->
+                <div id="header-status-pill" class="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 border border-white/12 text-xs font-mono">
+                    <span id="header-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>
+                    <span id="header-pill-text" class="text-gray-200">0 Online • 0 VC Active</span>
+                </div>
+
+                <button type="button" id="header-connect-btn" onclick="connectAllAccounts()" class="px-4 py-2 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] hover:brightness-110 active:scale-[0.98] border border-rose-300/35 text-xs font-bold text-white shadow-lg shadow-rose-950/50 transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Connect All</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Frosted Pill Glass Navigation Tabs -->
+    <div class="max-w-[1560px] w-full mx-auto px-4 sm:px-6 pt-5">
+        <div class="flex justify-center">
+            <div class="pill-tab-bar flex items-center gap-1.5 overflow-x-auto max-w-full" role="tablist" aria-label="Dashboard Sections">
+                <button type="button" class="pill-tab-btn active" data-tab="all" onclick="selectGlassTab('all', this)">
+                    ALL OVERVIEW
+                </button>
+                <button type="button" class="pill-tab-btn" data-tab="target" onclick="selectGlassTab('target', this)">
+                    SERVER &amp; MEDIA
+                </button>
+                <button type="button" class="pill-tab-btn" data-tab="accounts" onclick="selectGlassTab('accounts', this)">
+                    ACCOUNTS
+                </button>
+                <button type="button" class="pill-tab-btn" data-tab="stage" onclick="selectGlassTab('stage', this)">
+                    VOICE STAGE
+                </button>
+                <button type="button" class="pill-tab-btn" data-tab="console" onclick="selectGlassTab('console', this)">
+                    LIVE CONSOLE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main 3-Column Dashboard Container -->
+    <main class="max-w-[1560px] w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+        <div id="dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- COLUMN 1 (LEFT - 4 Cols): Server Finder, Media Controls, RPC -->
+            <div id="col-target" class="lg:col-span-4 space-y-5 tab-section" data-section="target">
+
+                <!-- 1. TARGET SERVER & VOICE CHANNEL FINDER -->
+                <section class="glass-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-white/[0.1] pb-3.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-[#c81d37]/25 border border-[#c81d37]/40 text-rose-300 flex items-center justify-center">
+                                <i class="fa-solid fa-magnifying-glass-location"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-bold text-white">Target Server & Channel Finder</h2>
+                                <p class="text-[11px] text-gray-300/80">Enter Server ID & Voice ID to resolve & activate VC</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label for="guild-id" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-200 mb-1.5">
+                                Server (Guild) ID <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-server absolute left-3.5 text-gray-300 text-xs"></i>
+                                <input type="text" id="guild-id" inputmode="numeric" placeholder="e.g. 118492039485719283"
+                                    oninput="onTargetIdInput()"
+                                    class="w-full glass-sub focus:border-rose-400 focus:ring-2 focus:ring-rose-500/30 rounded-xl pl-9 pr-9 py-2.5 text-xs text-white placeholder-gray-400 font-mono outline-none transition">
+                                <button type="button" onclick="pasteToField('guild-id')" title="Paste Server ID" class="absolute right-2.5 text-gray-300 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                                    <i class="fa-regular fa-paste text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="channel-id" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-200 mb-1.5">
+                                Voice Channel ID <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-volume-high absolute left-3.5 text-gray-300 text-xs"></i>
+                                <input type="text" id="channel-id" inputmode="numeric" placeholder="e.g. 118492039485719284"
+                                    oninput="onTargetIdInput()"
+                                    class="w-full glass-sub focus:border-rose-400 focus:ring-2 focus:ring-rose-500/30 rounded-xl pl-9 pr-9 py-2.5 text-xs text-white placeholder-gray-400 font-mono outline-none transition">
+                                <button type="button" onclick="pasteToField('channel-id')" title="Paste Voice Channel ID" class="absolute right-2.5 text-gray-300 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                                    <i class="fa-regular fa-paste text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btn-find-channel" onclick="findAndVerifyChannel()"
+                            class="w-full py-2.5 px-4 rounded-full bg-white/10 hover:bg-[#c81d37]/85 border border-white/15 hover:border-rose-300/40 text-white text-xs font-bold tracking-wide transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-radar"></i>
+                            <span>Find & Verify Channel</span>
+                        </button>
+                    </div>
+
+                    <div id="resolved-target-card" class="glass-sub rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-300">Resolved Target Inspector</span>
+                            <span id="target-verify-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-gray-200">
+                                Ready to Resolve on Connect
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <div id="resolved-guild-icon" class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold text-rose-300 shrink-0 overflow-hidden">
+                                <i class="fa-brands fa-discord text-lg"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div id="resolved-guild-name" class="text-xs font-bold text-white truncate">Server: Not Resolved Yet</div>
+                                <div id="resolved-channel-name" class="text-xs text-emerald-400 font-medium truncate mt-0.5">
+                                    🔊 Voice Channel: Waiting for ID
+                                </div>
+                                <div id="resolved-meta-info" class="text-[10px] text-gray-300/80 font-mono truncate mt-0.5">
+                                    Channel ID: -- • Members: --
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. GLOBAL MEDIA & STREAM CONTROLS -->
+                <section class="glass-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-white/[0.1] pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+                                <i class="fa-solid fa-tower-broadcast text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Voice, Camera & Screen Share</h3>
+                                <p class="text-[11px] text-gray-300/80">Live op: 4 & op: 18 state toggles</p>
+                            </div>
+                        </div>
+                        <span id="global-sync-hint" class="text-[10px] text-rose-200 font-semibold px-2.5 py-0.5 rounded-full bg-white/10">Global Sync</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <!-- Inverted Mute/Unmute Toggle: Click = Mute all token IDs, Click again = Unmute all -->
+                        <button type="button" id="toggle-global-mute" onclick="toggleGlobalOption('mute')"
+                            class="p-3 rounded-xl glass-sub text-left transition flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-white/10">
+                            <div class="flex items-center justify-between w-full">
+                                <div class="w-7 h-7 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">
+                                    <i id="icon-global-mute" class="fa-solid fa-microphone text-xs"></i>
+                                </div>
+                                <span id="badge-global-mute" class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-gray-200">UNMUTED</span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Self Mute</div>
+                                <div class="text-[10px] text-gray-300 font-mono">Click: Mute All / Unmute All</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="toggle-global-deaf" onclick="toggleGlobalOption('deaf')"
+                            class="p-3 rounded-xl glass-sub text-left transition flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-white/10">
+                            <div class="flex items-center justify-between w-full">
+                                <div class="w-7 h-7 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">
+                                    <i id="icon-global-deaf" class="fa-solid fa-headphones text-xs"></i>
+                                </div>
+                                <span id="badge-global-deaf" class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-gray-200">OFF</span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Self Deafen</div>
+                                <div class="text-[10px] text-gray-300 font-mono">self_deaf</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="toggle-global-video" onclick="toggleGlobalOption('video')"
+                            class="p-3 rounded-xl glass-sub text-left transition flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-white/10">
+                            <div class="flex items-center justify-between w-full">
+                                <div class="w-7 h-7 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">
+                                    <i id="icon-global-video" class="fa-solid fa-video-slash text-xs"></i>
+                                </div>
+                                <span id="badge-global-video" class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-gray-200">CAM OFF</span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Camera Video</div>
+                                <div class="text-[10px] text-gray-300 font-mono">self_video</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="toggle-global-screen" onclick="toggleGlobalOption('screen')"
+                            class="p-3 rounded-xl glass-sub text-left transition flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-white/10">
+                            <div class="flex items-center justify-between w-full">
+                                <div class="w-7 h-7 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">
+                                    <i id="icon-global-screen" class="fa-solid fa-display text-xs"></i>
+                                </div>
+                                <span id="badge-global-screen" class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-gray-200">OFF</span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Go Live Stream</div>
+                                <div class="text-[10px] text-gray-300 font-mono">op: 18 / 22</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="glass-sub p-3.5 rounded-xl space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-gray-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-sliders text-rose-400"></i>
+                                Stream Quality & Source
+                            </span>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-200 cursor-pointer">
+                                <input type="checkbox" id="screen-audio" checked onchange="updateStreamConfig()" class="accent-[#c81d37] rounded">
+                                <span>Audio</span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select id="screen-res" onchange="updateStreamConfig()" class="bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-rose-400">
+                                <option value="720p">720p</option>
+                                <option value="1080p" selected>1080p</option>
+                                <option value="Source">Source</option>
+                            </select>
+                            <select id="screen-fps" onchange="updateStreamConfig()" class="bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-rose-400">
+                                <option value="30fps">30 FPS</option>
+                                <option value="60fps" selected>60 FPS</option>
+                            </select>
+                            <input type="text" id="screen-source-name" value="Desktop Screen" onchange="updateStreamConfig()" placeholder="Window"
+                                class="bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 pt-1">
+                        <div class="glass-sub p-3 rounded-xl">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="text-gray-200 font-medium">Stagger Join Delay</span>
+                                <span id="stagger-value" class="font-mono font-bold text-rose-200 bg-white/10 px-2.5 py-0.5 rounded-full text-[11px]">800 ms</span>
+                            </div>
+                            <input type="range" id="stagger-slider" min="0" max="5000" step="100" value="800" oninput="updateStaggerLabel(this.value)" class="w-full">
+                        </div>
+
+                        <label class="flex items-center justify-between p-3 rounded-xl glass-sub cursor-pointer hover:border-rose-400/40 transition">
+                            <div>
+                                <div class="text-xs font-bold text-white">24/7 Auto-Reconnect & Heartbeat</div>
+                                <div class="text-[10px] text-gray-300/80">Auto resume WebSocket on unexpected drop</div>
+                            </div>
+                            <input type="checkbox" id="opt-reconnect" checked class="w-4 h-4 accent-[#c81d37] rounded cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 rounded-xl glass-sub cursor-pointer hover:border-emerald-400/40 transition">
+                            <div>
+                                <div class="text-xs font-bold text-emerald-300">Keep Online After Closing Website</div>
+                                <div class="text-[10px] text-gray-300/80">Syncs & runs 24/7 on host backend server</div>
+                            </div>
+                            <input type="checkbox" id="opt-keep-server" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                        </label>
+                    </div>
+                </section>
+
+                <!-- 3. PRESENCE & CUSTOM ACTIVITY (OP: 3) -->
+                <section class="glass-card rounded-2xl p-5 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center">
+                                <i class="fa-solid fa-gamepad text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Presence & Activity (op: 3)</h3>
+                                <p class="text-[11px] text-gray-300/80">Live online status & custom RPC</p>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-200 cursor-pointer">
+                            <input type="checkbox" id="enable-rpc" checked onchange="onPresenceChanged()" class="w-4 h-4 accent-[#c81d37] rounded">
+                            <span>Active</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-semibold uppercase text-gray-300 mb-1">Global Status</label>
+                            <select id="global-presence-status" onchange="onGlobalStatusSelect(this.value)" class="w-full glass-sub rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-rose-400">
+                                <option value="online">🟢 Online</option>
+                                <option value="idle">🌙 Idle</option>
+                                <option value="dnd">⛔ Do Not Disturb</option>
+                                <option value="invisible">⚫ Invisible</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-semibold uppercase text-gray-300 mb-1">Activity Type</label>
+                            <select id="rpc-type" onchange="handleRpcTypeChange(); onPresenceChanged();" class="w-full glass-sub rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-rose-400">
+                                <option value="0">Playing</option>
+                                <option value="1">Streaming</option>
+                                <option value="2">Listening to</option>
+                                <option value="3">Watching</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="rpc-fields" class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input type="text" id="rpc-name" value="BIOS ERA" onchange="onPresenceChanged()" placeholder="Activity Name"
+                                class="w-full glass-sub rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-rose-400">
+                            <input type="text" id="rpc-details" value="24/7 Voice Active" onchange="onPresenceChanged()" placeholder="Details text"
+                                class="w-full glass-sub rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-rose-400">
+                        </div>
+
+                        <div id="rpc-stream-url-wrapper" class="hidden">
+                            <input type="url" id="rpc-url" value="https://twitch.tv/discord" onchange="onPresenceChanged()" placeholder="https://twitch.tv/username"
+                                class="w-full glass-sub border-rose-400/40 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- COLUMN 2 (MIDDLE - 4 Cols): Accounts Manager -->
+            <div id="col-accounts" class="lg:col-span-4 space-y-5 tab-section" data-section="accounts">
+                <section class="glass-card rounded-2xl overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-white/[0.1] flex flex-wrap items-center justify-between gap-2.5 bg-white/[0.03]">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-[#c81d37]/25 border border-[#c81d37]/40 text-rose-300 flex items-center justify-center">
+                                <i class="fa-solid fa-users-gear"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="text-sm sm:text-base font-bold text-white">Accounts</h2>
+                                    <span id="account-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-white/10 text-rose-200 border border-white/15">
+                                        1
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-gray-300/80">Enter Discord token to go Online & join VC</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="addAccountCard()" class="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] hover:brightness-110 active:scale-[0.98] border border-rose-300/35 text-white text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Add Account</span>
+                            </button>
+                            <button type="button" onclick="openBulkModal()" title="Bulk Import Tokens" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 text-gray-100 text-xs font-medium border border-white/15 transition flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-file-import text-rose-300"></i>
+                                <span class="hidden sm:inline">Bulk</span>
+                            </button>
+                            <button type="button" onclick="clearAllAccounts()" title="Reset Accounts" class="w-8 h-8 rounded-full bg-white/10 hover:bg-discord-red/30 text-gray-300 hover:text-rose-200 border border-white/12 flex items-center justify-center transition cursor-pointer">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-4 py-2.5 bg-black/25 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-gray-200 font-medium">Media Control:</span>
+                        <div class="flex items-center gap-1 bg-black/45 p-1 rounded-full border border-white/10">
+                            <button type="button" id="mode-global-btn" onclick="setVoiceControlMode('global')" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#c81d37] text-white transition cursor-pointer">
+                                Sync Global
+                            </button>
+                            <button type="button" id="mode-individual-btn" onclick="setVoiceControlMode('individual')" class="px-3 py-1 rounded-full text-[11px] font-medium text-gray-300 hover:text-white transition cursor-pointer">
+                                Per-Account
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="accounts-list" class="p-4 space-y-3.5 max-h-[780px] overflow-y-auto"></div>
+                </section>
+            </div>
+
+            <!-- COLUMN 3 (RIGHT - 4 Cols): Master Controls, Voice Stage & Console -->
+            <div id="col-stage" class="lg:col-span-4 space-y-5">
+
+                <!-- MASTER CONNECT / DISCONNECT & TELEMETRY -->
+                <section class="glass-card rounded-2xl p-5 space-y-4 tab-section" data-section="stage">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-connect-all" onclick="connectAllAccounts()"
+                            class="py-3 px-3 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] hover:brightness-110 active:scale-[0.99] border border-rose-300/35 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-950/50 transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Connect All</span>
+                        </button>
+
+                        <button type="button" id="btn-disconnect-all" onclick="disconnectAllAccounts()" disabled
+                            class="py-3 px-3 rounded-full bg-white/5 text-gray-400 border border-white/10 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-not-allowed">
+                            <i class="fa-solid fa-phone-slash"></i>
+                            <span>Disconnect All</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="glass-sub rounded-xl p-2">
+                            <div class="text-[9px] uppercase tracking-wider text-gray-300">VC Active</div>
+                            <div id="metric-connected" class="text-sm font-bold text-white font-mono mt-0.5">0/1</div>
+                        </div>
+                        <div class="glass-sub rounded-xl p-2">
+                            <div class="text-[9px] uppercase tracking-wider text-gray-300">Go Live</div>
+                            <div id="metric-streams" class="text-sm font-bold text-rose-400 font-mono mt-0.5">0</div>
+                        </div>
+                        <div class="glass-sub rounded-xl p-2">
+                            <div class="text-[9px] uppercase tracking-wider text-gray-300">WS Ping</div>
+                            <div id="metric-ping" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">-- ms</div>
+                        </div>
+                        <div class="glass-sub rounded-xl p-2">
+                            <div class="text-[9px] uppercase tracking-wider text-gray-300">Uptime</div>
+                            <div id="metric-uptime" class="text-sm font-bold text-rose-200 font-mono mt-0.5">00:00:00</div>
+                        </div>
+                    </div>
+
+                    <div id="rtc-endpoint-bar" class="hidden glass-sub px-3.5 py-2 rounded-full border-emerald-500/35 flex items-center justify-between text-[11px] font-mono">
+                        <span class="text-emerald-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span id="rtc-endpoint-text">RTC: Ready</span>
+                        </span>
+                        <span id="rtc-session-text" class="text-gray-300">SID: --</span>
+                    </div>
+                </section>
+
+                <!-- DISCORD VOICE CHANNEL STAGE VISUALIZER -->
+                <section class="glass-card rounded-2xl overflow-hidden tab-section" data-section="stage">
+                    <div class="px-4 py-3 bg-white/[0.04] border-b border-white/[0.08] flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid fa-volume-high text-emerald-400 text-xs shrink-0"></i>
+                            <span id="stage-channel-label" class="text-xs font-bold text-white truncate">Voice Channel Stage</span>
+                        </div>
+                        <span id="stage-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-gray-200 border border-white/12 shrink-0">
+                            Idle
+                        </span>
+                    </div>
+
+                    <div id="live-stream-preview" class="hidden bg-black/40 border-b border-white/[0.08] p-3.5">
+                        <div class="relative rounded-xl overflow-hidden bg-gradient-to-br from-[#23141a]/90 via-[#1b1822]/90 to-[#111216]/90 border border-[#c81d37]/50 aspect-video flex flex-col justify-between p-3">
+                            <div class="absolute inset-x-0 h-12 bg-gradient-to-b from-transparent via-rose-500/15 to-transparent stream-scanline pointer-events-none"></div>
+
+                            <div class="flex items-center justify-between z-10">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#c81d37] text-white text-[10px] font-extrabold tracking-wider live-badge-pulse">
+                                        LIVE
+                                    </span>
+                                    <span id="preview-quality-badge" class="px-2.5 py-0.5 rounded-full bg-black/60 text-gray-200 text-[10px] font-mono">
+                                        1080p 60fps
+                                    </span>
+                                </div>
+                                <span id="preview-streamer-name" class="text-[10px] font-medium text-gray-200 bg-black/50 px-2.5 py-0.5 rounded-full">
+                                    Account #1
+                                </span>
+                            </div>
+
+                            <div class="text-center my-auto z-10">
+                                <div class="w-10 h-10 rounded-full bg-[#c81d37]/25 border border-rose-400/40 text-rose-200 flex items-center justify-center mx-auto mb-1.5">
+                                    <i id="preview-center-icon" class="fa-solid fa-display text-lg"></i>
+                                </div>
+                                <div id="preview-source-title" class="text-xs font-bold text-white">Sharing Screen: Desktop Screen</div>
+                                <div id="preview-sub-info" class="text-[10px] text-gray-300 mt-0.5">Go Live Stream Active (op: 18)</div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[9px] text-gray-300 font-mono z-10">
+                                <span>GATEWAY STREAM KEY ACTIVE</span>
+                                <span class="text-emerald-400">6,000 kbps</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="voice-stage-members" class="p-3.5 space-y-2 max-h-60 overflow-y-auto">
+                        <div class="text-center py-6 text-xs text-gray-200">
+                            <i class="fa-solid fa-headset text-2xl mb-2 opacity-70 block text-rose-300"></i>
+                            Enter a Discord Token, Server ID & Voice Channel ID, then click <strong>Connect All</strong>.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- REAL-TIME GATEWAY EVENT CONSOLE -->
+                <section id="sec-console" class="glass-card rounded-2xl overflow-hidden flex flex-col tab-section" data-section="console">
+                    <div class="px-4 py-3 bg-white/[0.04] border-b border-white/[0.08] flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-discord-red"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-discord-yellow"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-discord-green"></span>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-100 ml-1">Gateway Event Console</h3>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="copyConsoleLog()" class="text-[10px] text-gray-200 hover:text-white bg-white/10 px-2.5 py-1 rounded-full border border-white/12 transition cursor-pointer">
+                                Copy
+                            </button>
+                            <button type="button" onclick="clearConsole()" class="text-[10px] text-gray-200 hover:text-white bg-white/10 px-2.5 py-1 rounded-full border border-white/12 transition cursor-pointer">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="gateway-console" class="bg-black/45 p-3.5 h-72 overflow-y-auto font-mono text-[11px] space-y-1.5">
+                        <div class="text-gray-200">
+                            <span class="text-emerald-400">[BIOS ERA]</span> Ready. Direct WebSocket Gateway + 24/7 Host Backend sync enabled.
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 3rd Pic Slot: Footer with ONLY "MADE BY BIOS" -->
+    <footer class="border-t border-white/[0.16] bg-black/15 backdrop-blur-md py-4 px-6 text-center text-xs font-extrabold tracking-widest text-white mt-8">
+        MADE BY BIOS
+    </footer>
+
+    <!-- BULK TOKEN IMPORT MODAL -->
+    <div id="bulk-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card border border-white/15 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-white/[0.1] pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-rose-400"></i>
+                    <span>Bulk Import Discord Tokens</span>
+                </h3>
+                <button type="button" onclick="closeBulkModal()" class="text-gray-300 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-300">
+                Paste multiple tokens below (one token per line). Optional format: <code class="text-rose-300">AliasName:TOKEN</code> or just <code class="text-rose-300">TOKEN</code>.
+            </p>
+            <textarea id="bulk-tokens-textarea" rows="6" placeholder="Main Acc:MTI0ODk1NzMyMTA5ODc2NTQzMg.G7kL9p...&#10;Alt Streamer:OTk4NzY1NDMyMTA5ODc2NTQz.H2mN8q..."
+                class="w-full glass-sub focus:border-rose-400 rounded-2xl p-3.5 text-xs text-white font-mono outline-none"></textarea>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium text-gray-200 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" onclick="processBulkImport()" class="px-5 py-2 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] text-xs font-bold text-white transition cursor-pointer">
+                    Import Accounts
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION JAVASCRIPT -->
+    <script>
+        let animationsEnabled = true;
+
+        function applyAnimationState(enabled) {
+            animationsEnabled = Boolean(enabled);
+            document.documentElement.classList.toggle('bg-anim-off', !animationsEnabled);
+
+            const vid = document.getElementById('bg-video');
+            if (vid) {
+                if (animationsEnabled) {
+                    vid.play().catch(() => {});
+                } else {
+                    vid.pause();
+                }
+            }
+
+            const icon = document.getElementById('anim-toggle-icon');
+            const label = document.getElementById('anim-toggle-label');
+            if (icon && label) {
+                if (animationsEnabled) {
+                    icon.className = 'fa-solid fa-film text-emerald-400';
+                    label.textContent = 'Anim On';
+                } else {
+                    icon.className = 'fa-solid fa-video-slash text-rose-300';
+                    label.textContent = 'Anim Off';
+                }
+            }
+
+            try {
+                localStorage.setItem('bios_animations_enabled', animationsEnabled ? '1' : '0');
+            } catch (_) {}
+        }
+
+        function toggleAnimations() {
+            applyAnimationState(!animationsEnabled);
+            showToast(animationsEnabled ? 'Background animation ON' : 'Background animation OFF', 'info');
+        }
+
+        (function initSavedAnimationPref() {
+            try {
+                const saved = localStorage.getItem('bios_animations_enabled');
+                if (saved === '0') {
+                    applyAnimationState(false);
+                } else {
+                    applyAnimationState(true);
+                }
+            } catch (_) {
+                applyAnimationState(true);
+            }
+        })();
+
+        let bgMusicEnabled = false;
+        function toggleBgMusic() {
+            const vid = document.getElementById('bg-video');
+            const icon = document.getElementById('bg-music-icon');
+            const label = document.getElementById('bg-music-label');
+            if (!vid) return;
+
+            bgMusicEnabled = !bgMusicEnabled;
+            vid.muted = !bgMusicEnabled;
+            if (bgMusicEnabled) {
+                vid.volume = 0.7;
+                if (animationsEnabled) {
+                    vid.play().catch(() => {});
+                }
+                icon.className = 'fa-solid fa-volume-high text-emerald-400';
+                label.textContent = 'Music On';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-rose-300';
+                label.textContent = 'Music Off';
+            }
+        }
+
+        document.addEventListener('pointerdown', function enableMusicOnce() {
+            const vid = document.getElementById('bg-video');
+            if (vid && vid.muted && !bgMusicEnabled && animationsEnabled) {
+                vid.muted = false;
+                vid.volume = 0.7;
+                vid.play().then(() => {
+                    bgMusicEnabled = true;
+                    const icon = document.getElementById('bg-music-icon');
+                    const label = document.getElementById('bg-music-label');
+                    if (icon) icon.className = 'fa-solid fa-volume-high text-emerald-400';
+                    if (label) label.textContent = 'Music On';
+                }).catch(() => {
+                    vid.muted = true;
+                });
+            }
+            document.removeEventListener('pointerdown', enableMusicOnce);
+        }, { once: true });
+
+        // Pill Glass Tab Navigation Logic
+        function selectGlassTab(tabName, btnEl) {
+            document.querySelectorAll('.pill-tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+
+            const allCards = document.querySelectorAll('.glass-card');
+            allCards.forEach(c => c.classList.remove('section-highlight'));
+
+            const colTarget = document.getElementById('col-target');
+            const colAccounts = document.getElementById('col-accounts');
+            const colStage = document.getElementById('col-stage');
+            const secConsole = document.getElementById('sec-console');
+
+            if (tabName === 'all') {
+                colTarget.classList.remove('hidden');
+                colAccounts.classList.remove('hidden');
+                colStage.classList.remove('hidden');
+                colTarget.className = 'lg:col-span-4 space-y-5 tab-section';
+                colAccounts.className = 'lg:col-span-4 space-y-5 tab-section';
+                colStage.className = 'lg:col-span-4 space-y-5';
+                return;
+            }
+
+            colTarget.classList.add('hidden');
+            colAccounts.classList.add('hidden');
+            colStage.classList.add('hidden');
+
+            if (tabName === 'target') {
+                colTarget.classList.remove('hidden');
+                colTarget.className = 'lg:col-span-8 lg:col-start-3 space-y-5 tab-section';
+                colTarget.querySelectorAll('.glass-card').forEach(c => c.classList.add('section-highlight'));
+            } else if (tabName === 'accounts') {
+                colAccounts.classList.remove('hidden');
+                colAccounts.className = 'lg:col-span-8 lg:col-start-3 space-y-5 tab-section';
+                colAccounts.querySelectorAll('.glass-card').forEach(c => c.classList.add('section-highlight'));
+            } else if (tabName === 'stage') {
+                colStage.classList.remove('hidden');
+                colStage.className = 'lg:col-span-8 lg:col-start-3 space-y-5';
+                colStage.querySelectorAll('.glass-card').forEach(c => c.classList.add('section-highlight'));
+            } else if (tabName === 'console') {
+                colStage.classList.remove('hidden');
+                colStage.className = 'lg:col-span-8 lg:col-start-3 space-y-5';
+                secConsole.classList.add('section-highlight');
+                secConsole.scrollIntoView({ behavior: animationsEnabled ? 'smooth' : 'auto', block: 'center' });
+            }
+        }
+
+        // Always use Live Gateway mode
+        const engineMode = 'live';
+
+        // Default state: mute = false (Unmuted / Active) -> clicking mute button sets mute = true (Mute all token IDs)
+        let accounts = [
+            {
+                id: 'acc-' + Date.now(),
+                alias: 'Account #1',
+                token: '',
+                guildId: '',
+                channelId: '',
+                showToken: false,
+                status: 'online',
+                mute: false,
+                deaf: false,
+                video: false,
+                screen: false,
+                resolvedUser: null,
+                connectionState: 'offline',
+                ws: null,
+                heartbeatTimer: null,
+                lastHeartbeatSent: 0,
+                sessionId: null,
+                voiceEndpoint: null,
+                streamKey: null,
+                manualDisconnect: false
+            }
+        ];
+
+        let resolvedTarget = {
+            guildId: '',
+            guildName: '',
+            guildIconUrl: '',
+            channelId: '',
+            channelName: '',
+            channelType: 2,
+            memberCount: null,
+            verifiedSource: ''
+        };
+
+        let voiceControlMode = 'global';
+        let globalOptions = {
+            mute: false,
+            deaf: false,
+            video: false,
+            screen: false
+        };
+
+        let connectTimers = [];
+        let uptimeInterval = null;
+        let uptimeSeconds = 0;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAccountsList();
+            updateGlobalOptionButtons();
+            updateAllTelemetry();
+            const bgVid = document.getElementById('bg-video');
+            if (bgVid && animationsEnabled) bgVid.play().catch(() => {});
+            syncStateFromHostBackend();
+        });
+
+        async function syncStateFromHostBackend() {
+            try {
+                const res = await fetch('/api/status', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.guildId) document.getElementById('guild-id').value = data.guildId;
+                if (data.channelId) document.getElementById('channel-id').value = data.channelId;
+                if (Array.isArray(data.accounts) && data.accounts.length > 0) {
+                    accounts = data.accounts.map((a, idx) => ({
+                        id: a.id || ('acc-srv-' + idx),
+                        alias: a.alias || `Account #${idx + 1}`,
+                        token: a.token || '',
+                        guildId: a.guildId || '',
+                        channelId: a.channelId || '',
+                        showToken: false,
+                        status: a.status || 'online',
+                        mute: Boolean(a.mute),
+                        deaf: Boolean(a.deaf),
+                        video: Boolean(a.video),
+                        screen: Boolean(a.screen),
+                        resolvedUser: a.resolvedUser || null,
+                        connectionState: a.connected ? (a.screen ? 'streaming' : 'vc_active') : 'offline',
+                        ws: null,
+                        heartbeatTimer: null,
+                        lastHeartbeatSent: 0,
+                        sessionId: null,
+                        voiceEndpoint: null,
+                        streamKey: null,
+                        manualDisconnect: false
+                    }));
+                    globalOptions.mute = accounts.every(a => Boolean(a.mute));
+                    globalOptions.deaf = accounts.every(a => Boolean(a.deaf));
+                    globalOptions.video = accounts.every(a => Boolean(a.video));
+                    globalOptions.screen = accounts.every(a => Boolean(a.screen));
+                    renderAccountsList();
+                    updateGlobalOptionButtons();
+                    renderVoiceStage();
+                    updateStreamPreview();
+                    updateAllTelemetry();
+                    if (data.anyConnected) {
+                        logGateway('24/7 HOST', 'Backend server is actively keeping accounts Online & in VC even when browser is closed.', 'text-emerald-400 font-semibold');
+                    }
+                }
+            } catch (_) {}
+        }
+
+        async function pushConfigToHostBackend(action = 'start') {
+            if (!document.getElementById('opt-keep-server').checked && action === 'start') return;
+            const guildId = document.getElementById('guild-id').value.trim();
+            const channelId = document.getElementById('channel-id').value.trim();
+            const staggerMs = parseInt(document.getElementById('stagger-slider').value, 10) || 800;
+            const autoReconnect = document.getElementById('opt-reconnect').checked;
+            const rpcEnabled = document.getElementById('enable-rpc').checked;
+            const rpcType = parseInt(document.getElementById('rpc-type').value, 10);
+            const rpcName = document.getElementById('rpc-name').value.trim() || 'BIOS ERA';
+            const rpcDetails = document.getElementById('rpc-details').value.trim();
+            const rpcUrl = document.getElementById('rpc-url').value.trim();
+
+            const payloadAccounts = accounts
+                .filter(a => sanitizeToken(a.token).length > 0)
+                .map(a => ({
+                    id: a.id,
+                    alias: a.alias,
+                    token: sanitizeToken(a.token),
+                    guildId: (a.guildId || '').trim(),
+                    channelId: (a.channelId || '').trim(),
+                    status: a.status,
+                    mute: voiceControlMode === 'global' ? globalOptions.mute : a.mute,
+                    deaf: voiceControlMode === 'global' ? globalOptions.deaf : a.deaf,
+                    video: voiceControlMode === 'global' ? globalOptions.video : a.video,
+                    screen: voiceControlMode === 'global' ? globalOptions.screen : a.screen
+                }));
+
+            try {
+                const res = await fetch('/api/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action,
+                        guildId,
+                        channelId,
+                        staggerMs,
+                        autoReconnect,
+                        presence: { enabled: rpcEnabled, type: rpcType, name: rpcName, details: rpcDetails, url: rpcUrl },
+                        accounts: payloadAccounts
+                    })
+                });
+                if (res.ok) {
+                    logGateway('24/7 SYNC', `Host backend ${action === 'stop' ? 'stopped' : 'persisted 24/7'} session (${payloadAccounts.length} account(s)). Stays online after website close!`, 'text-emerald-400');
+                }
+            } catch (_) {}
+        }
+
+        function isAnyAccountConnected() {
+            return accounts.some(a => ['connecting', 'online_joining', 'vc_active', 'streaming'].includes(a.connectionState));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                error: 'bg-red-950/90 border-rose-500/50 text-rose-200',
+                info: 'bg-black/80 border-white/20 text-gray-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-rose-300'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-medium transition-all duration-300 ${styles[type]}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), animationsEnabled ? 300 : 0);
+            }, 3400);
+        }
+
+        function logGateway(opcode, message, color = 'text-gray-200') {
+            const consoleEl = document.getElementById('gateway-console');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            const row = document.createElement('div');
+            row.className = 'leading-relaxed break-words';
+            row.innerHTML = `<span class="text-gray-400">[${time}]</span> <span class="text-rose-400 font-semibold">[${opcode}]</span> <span class="${color}">${message}</span>`;
+            consoleEl.appendChild(row);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('gateway-console').innerHTML = `<div class="text-gray-300"><span class="text-rose-400">[SYSTEM]</span> Console log cleared.</div>`;
+        }
+
+        function copyConsoleLog() {
+            const text = document.getElementById('gateway-console').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Copied Gateway console log!', 'success');
+        }
+
+        function sanitizeToken(raw) {
+            return raw.trim().replace(/^["']|["']$/g, '').replace(/^Bot\s+/i, '').trim();
+        }
+
+        function getAccountTargetIds(acc) {
+            const globalGuild = document.getElementById('guild-id').value.trim();
+            const globalChannel = document.getElementById('channel-id').value.trim();
+            return {
+                guildId: (acc && acc.guildId ? acc.guildId.trim() : '') || globalGuild,
+                channelId: (acc && acc.channelId ? acc.channelId.trim() : '') || globalChannel
+            };
+        }
+
+        function addAccountCard(prefillToken = '', prefillAlias = '') {
+            const index = accounts.length + 1;
+            const globalStatus = document.getElementById('global-presence-status')?.value || 'online';
+            const newAcc = {
+                id: 'acc-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+                alias: prefillAlias || `Account #${index}`,
+                token: prefillToken,
+                guildId: '',
+                channelId: '',
+                showToken: false,
+                status: globalStatus,
+                mute: globalOptions.mute,
+                deaf: globalOptions.deaf,
+                video: globalOptions.video,
+                screen: globalOptions.screen,
+                resolvedUser: null,
+                connectionState: 'offline',
+                ws: null,
+                heartbeatTimer: null,
+                lastHeartbeatSent: 0,
+                sessionId: null,
+                voiceEndpoint: null,
+                streamKey: null,
+                manualDisconnect: false
+            };
+            accounts.push(newAcc);
+            renderAccountsList();
+            updateAllTelemetry();
+            if (!prefillToken) showToast(`Added ${newAcc.alias}`, 'info');
+        }
+
+        function removeAccountCard(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (acc) disconnectSingleAccount(acc, true);
+            if (accounts.length === 1) {
+                showToast('At least one account slot is required.', 'error');
+                return;
+            }
+            accounts = accounts.filter(a => a.id !== id);
+            renderAccountsList();
+            renderVoiceStage();
+            updateAllTelemetry();
+        }
+
+        function clearAllAccounts() {
+            disconnectAllAccounts();
+            accounts = [{
+                id: 'acc-' + Date.now(),
+                alias: 'Account #1',
+                token: '',
+                guildId: '',
+                channelId: '',
+                showToken: false,
+                status: 'online',
+                mute: globalOptions.mute,
+                deaf: globalOptions.deaf,
+                video: globalOptions.video,
+                screen: globalOptions.screen,
+                resolvedUser: null,
+                connectionState: 'offline',
+                ws: null,
+                heartbeatTimer: null,
+                lastHeartbeatSent: 0,
+                sessionId: null,
+                voiceEndpoint: null,
+                streamKey: null,
+                manualDisconnect: false
+            }];
+            renderAccountsList();
+            renderVoiceStage();
+            updateAllTelemetry();
+            showToast('Account list reset.', 'info');
+        }
+
+        function updateAccountField(id, field, value) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+            acc[field] = value;
+
+            if (field === 'token') {
+                acc.resolvedUser = null;
+                if (acc.connectionState === 'invalid_token') acc.connectionState = 'offline';
+            }
+            if (field === 'showToken' || field === 'status') renderAccountsList();
+            if (field === 'status' && acc.ws && acc.ws.readyState === WebSocket.OPEN) sendPresenceUpdate(acc);
+            if (isAnyAccountConnected()) {
+                renderVoiceStage();
+                updateStreamPreview();
+            }
+        }
+
+        async function verifyAccountToken(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+            const token = sanitizeToken(acc.token);
+            if (!token) {
+                showToast('Please paste a Discord token first!', 'error');
+                return;
+            }
+            logGateway('REST GET', `Verifying token for ${acc.alias}...`, 'text-rose-300');
+            try {
+                const res = await fetch('https://discord.com/api/v10/users/@me', { headers: { 'Authorization': token } });
+                if (res.status === 401) {
+                    acc.connectionState = 'invalid_token';
+                    acc.resolvedUser = null;
+                    renderAccountsList();
+                    showToast(`Invalid token for ${acc.alias}!`, 'error');
+                    return;
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const user = await res.json();
+                const avatarUrl = user.avatar
+                    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
+                    : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(user.id) >> 22n) % 6}.png`;
+                acc.resolvedUser = { id: user.id, username: user.username, global_name: user.global_name || user.username, avatarUrl };
+                acc.alias = user.global_name || user.username;
+                if (acc.connectionState === 'invalid_token') acc.connectionState = 'offline';
+                renderAccountsList();
+                showToast(`Verified: ${acc.resolvedUser.global_name} (@${user.username})`, 'success');
+            } catch (err) {
+                showToast('Click Connect to authenticate directly via WebSocket!', 'info');
+            }
+        }
+
+        function onTargetIdInput() {
+            const guildId = document.getElementById('guild-id').value.trim();
+            const channelId = document.getElementById('channel-id').value.trim();
+            if (guildId !== resolvedTarget.guildId || channelId !== resolvedTarget.channelId) {
+                document.getElementById('target-verify-badge').textContent = 'Ready to Resolve on Connect';
+                document.getElementById('target-verify-badge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-gray-200';
+            }
+        }
+
+        async function findAndVerifyChannel() {
+            const guildId = document.getElementById('guild-id').value.trim();
+            const channelId = document.getElementById('channel-id').value.trim();
+            const validAcc = accounts.find(a => sanitizeToken(a.token).length > 0);
+
+            if (!/^\d{15,22}$/.test(guildId) || !/^\d{15,22}$/.test(channelId)) {
+                showToast('Enter valid numeric Server ID and Voice Channel ID.', 'error');
+                return;
+            }
+            if (!validAcc) {
+                showToast('Add a Discord Token first!', 'error');
+                return;
+            }
+            const token = sanitizeToken(validAcc.token);
+            const btn = document.getElementById('btn-find-channel');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Resolving...</span>`;
+            try {
+                const [guildRes, channelRes] = await Promise.all([
+                    fetch(`https://discord.com/api/v10/guilds/${guildId}?with_counts=true`, { headers: { 'Authorization': token } }),
+                    fetch(`https://discord.com/api/v10/channels/${channelId}`, { headers: { 'Authorization': token } })
+                ]);
+                if (!guildRes.ok || !channelRes.ok) throw new Error('Lookup failed');
+                const guildData = await guildRes.json();
+                const channelData = await channelRes.json();
+                const iconUrl = guildData.icon ? `https://cdn.discordapp.com/icons/${guildData.id}/${guildData.icon}.png?size=128` : '';
+                setResolvedTargetUI({
+                    guildId,
+                    guildName: guildData.name,
+                    guildIconUrl: iconUrl,
+                    channelId,
+                    channelName: channelData.name,
+                    memberCount: guildData.approximate_member_count || null,
+                    verifiedSource: 'Verified via REST API'
+                });
+                showToast(`Found: ${guildData.name} -> 🔊 ${channelData.name}`, 'success');
+            } catch (_) {
+                setResolvedTargetUI({
+                    guildId,
+                    guildName: `Server ID: ${guildId}`,
+                    guildIconUrl: '',
+                    channelId,
+                    channelName: `Voice ID: ${channelId}`,
+                    memberCount: null,
+                    verifiedSource: 'Will Resolve on WS Connect'
+                });
+                showToast('Will auto-resolve Server & Channel name upon Gateway connect!', 'info');
+            } finally {
+                btn.innerHTML = `<i class="fa-solid fa-radar"></i><span>Find & Verify Channel</span>`;
+            }
+        }
+
+        function setResolvedTargetUI(data) {
+            resolvedTarget = { ...resolvedTarget, ...data };
+            const badge = document.getElementById('target-verify-badge');
+            badge.textContent = data.verifiedSource || 'Verified via Gateway';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+            const iconWrap = document.getElementById('resolved-guild-icon');
+            if (data.guildIconUrl) {
+                iconWrap.innerHTML = `<img src="${data.guildIconUrl}" alt="Guild" class="w-full h-full object-cover">`;
+            } else {
+                const initials = (data.guildName || 'SV').slice(0, 2).toUpperCase();
+                iconWrap.innerHTML = `<span class="text-xs font-extrabold text-rose-300">${escapeHtml(initials)}</span>`;
+            }
+
+            document.getElementById('resolved-guild-name').textContent = data.guildName || `Server: ${data.guildId}`;
+            document.getElementById('resolved-channel-name').textContent = `🔊 ${data.channelName || data.channelId}`;
+            document.getElementById('resolved-meta-info').textContent =
+                `Channel ID: ${data.channelId}${data.memberCount ? ` • Members: ${data.memberCount.toLocaleString()}` : ''}`;
+            document.getElementById('stage-channel-label').textContent = `🔊 ${data.channelName || data.channelId}`;
+        }
+
+        function applyMediaStateToAccount(acc, prop, prevScreen = false) {
+            if (['vc_active', 'streaming'].includes(acc.connectionState)) {
+                acc.connectionState = acc.screen ? 'streaming' : 'vc_active';
+                if (acc.ws && acc.ws.readyState === WebSocket.OPEN) {
+                    sendVoiceStateUpdate(acc);
+                    if (prop === 'screen') {
+                        if (acc.screen && !prevScreen) sendGoLiveStart(acc);
+                        else if (!acc.screen && prevScreen) sendGoLiveStop(acc);
+                    }
+                }
+            }
+        }
+
+        function toggleAccountOverride(id, prop) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+
+            if (voiceControlMode !== 'individual') {
+                setVoiceControlMode('individual');
+            }
+
+            const prevScreen = acc.screen;
+            acc[prop] = !acc[prop];
+            if (prop === 'deaf' && acc.deaf) {
+                acc.mute = true;
+            }
+
+            applyMediaStateToAccount(acc, prop, prevScreen);
+
+            if (isAnyAccountConnected()) {
+                logGateway('MEDIA', `${acc.alias}: ${prop.toUpperCase()} set to ${acc[prop] ? 'ON' : 'OFF'}`, 'text-rose-300');
+                pushConfigToHostBackend('update');
+            }
+
+            const labels = {
+                mute: acc.mute ? 'Muted' : 'Unmuted',
+                deaf: acc.deaf ? 'Deafened' : 'Undeafened',
+                video: acc.video ? 'Camera ON' : 'Camera OFF',
+                screen: acc.screen ? 'Screen Share LIVE' : 'Screen Share OFF'
+            };
+            showToast(`${acc.alias}: ${labels[prop]}`, 'info');
+
+            renderAccountsList();
+            renderVoiceStage();
+            updateStreamPreview();
+            updateAllTelemetry();
+        }
+
+        function setVoiceControlMode(mode) {
+            voiceControlMode = mode;
+            const globalBtn = document.getElementById('mode-global-btn');
+            const indivBtn = document.getElementById('mode-individual-btn');
+            const hint = document.getElementById('global-sync-hint');
+
+            if (mode === 'global') {
+                globalBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold bg-[#c81d37] text-white transition cursor-pointer';
+                indivBtn.className = 'px-3 py-1 rounded-full text-[11px] font-medium text-gray-300 hover:text-white transition cursor-pointer';
+                hint.textContent = 'Global Sync';
+                syncGlobalToAllAccounts(true);
+            } else {
+                indivBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold bg-[#c81d37] text-white transition cursor-pointer';
+                globalBtn.className = 'px-3 py-1 rounded-full text-[11px] font-medium text-gray-300 hover:text-white transition cursor-pointer';
+                hint.textContent = 'Per-Account';
+            }
+            renderAccountsList();
+        }
+
+        function syncGlobalToAllAccounts(sendPackets = false, changedProp = null) {
+            accounts.forEach(acc => {
+                const prevScreen = acc.screen;
+                acc.mute = globalOptions.mute;
+                acc.deaf = globalOptions.deaf;
+                acc.video = globalOptions.video;
+                acc.screen = globalOptions.screen;
+
+                if (['vc_active', 'streaming'].includes(acc.connectionState)) {
+                    acc.connectionState = acc.screen ? 'streaming' : 'vc_active';
+                    if (sendPackets && acc.ws && acc.ws.readyState === WebSocket.OPEN) {
+                        sendVoiceStateUpdate(acc);
+                        if (changedProp === 'screen' || acc.screen !== prevScreen) {
+                            if (acc.screen && !prevScreen) sendGoLiveStart(acc);
+                            if (!acc.screen && prevScreen) sendGoLiveStop(acc);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Inverted behavior for 'mute':
+        // First click sets globalOptions.mute = true -> ALL token accounts become MUTED.
+        // Next click sets globalOptions.mute = false -> ALL token accounts become UNMUTED.
+        function toggleGlobalOption(key) {
+            globalOptions[key] = !globalOptions[key];
+            if (key === 'deaf' && globalOptions.deaf) {
+                globalOptions.mute = true;
+            }
+            updateGlobalOptionButtons();
+
+            if (voiceControlMode !== 'global') {
+                setVoiceControlMode('global');
+            }
+            syncGlobalToAllAccounts(true, key);
+            renderAccountsList();
+
+            const statusTextMap = {
+                mute: globalOptions.mute ? 'ALL token IDs MUTED' : 'ALL token IDs UNMUTED',
+                deaf: globalOptions.deaf ? 'ALL token IDs DEAFENED' : 'ALL token IDs UNDEAFENED',
+                video: globalOptions.video ? 'ALL token IDs CAMERA ON' : 'ALL token IDs CAMERA OFF',
+                screen: globalOptions.screen ? 'ALL token IDs SCREEN SHARE LIVE' : 'ALL token IDs SCREEN SHARE OFF'
+            };
+
+            logGateway('GLOBAL SYNC', statusTextMap[key], 'text-emerald-300 font-semibold');
+            showToast(statusTextMap[key], 'info');
+
+            renderVoiceStage();
+            updateStreamPreview();
+            updateAllTelemetry();
+            pushConfigToHostBackend('update');
+        }
+
+        function updateGlobalOptionButtons() {
+            // For mute: globalOptions.mute === true means ALL IDs are MUTED; false means ALL IDs are UNMUTED
+            setCardToggleVisual('mute', globalOptions.mute, 'MUTED ALL', 'UNMUTED ALL', 'fa-microphone-slash', 'fa-microphone', 'red');
+            setCardToggleVisual('deaf', globalOptions.deaf, 'DEAFENED ALL', 'OFF', 'fa-headphones', 'fa-headphones', 'red');
+            setCardToggleVisual('video', globalOptions.video, 'CAM ON ALL', 'CAM OFF', 'fa-video', 'fa-video-slash', 'green');
+            setCardToggleVisual('screen', globalOptions.screen, 'LIVE ALL', 'OFF', 'fa-display', 'fa-display', 'live');
+        }
+
+        function setCardToggleVisual(key, isActive, activeText, inactiveText, activeIcon, inactiveIcon, theme) {
+            const btn = document.getElementById(`toggle-global-${key}`);
+            const icon = document.getElementById(`icon-global-${key}`);
+            const badge = document.getElementById(`badge-global-${key}`);
+
+            const themes = {
+                red: { border: 'border-discord-red/60 bg-discord-red/15', iconWrap: 'bg-discord-red/25 text-rose-300', badge: 'bg-discord-red/25 text-rose-200' },
+                green: { border: 'border-emerald-500/60 bg-emerald-500/15', iconWrap: 'bg-emerald-500/25 text-emerald-300', badge: 'bg-emerald-500/25 text-emerald-200' },
+                live: { border: 'border-[#c81d37]/80 bg-[#c81d37]/20', iconWrap: 'bg-[#c81d37] text-white', badge: 'bg-[#c81d37] text-white' }
+            };
+
+            if (isActive) {
+                btn.className = `p-3 rounded-xl border text-left transition flex flex-col justify-between gap-2.5 cursor-pointer ${themes[theme].border}`;
+                icon.parentElement.className = `w-7 h-7 rounded-full flex items-center justify-center ${themes[theme].iconWrap}`;
+                icon.className = `fa-solid ${activeIcon} text-xs`;
+                badge.className = `text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${themes[theme].badge}`;
+                badge.textContent = activeText;
+            } else {
+                btn.className = 'p-3 rounded-xl glass-sub text-left transition flex flex-col justify-between gap-2.5 cursor-pointer hover:bg-white/10';
+                icon.parentElement.className = 'w-7 h-7 rounded-full bg-white/10 text-gray-300 flex items-center justify-center';
+                icon.className = `fa-solid ${inactiveIcon} text-xs`;
+                badge.className = 'text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-gray-200';
+                badge.textContent = inactiveText;
+            }
+        }
+
+        function onGlobalStatusSelect(newStatus) {
+            accounts.forEach(acc => {
+                acc.status = newStatus;
+                if (acc.ws && acc.ws.readyState === WebSocket.OPEN) sendPresenceUpdate(acc);
+            });
+            renderAccountsList();
+            if (isAnyAccountConnected()) pushConfigToHostBackend('update');
+        }
+
+        function onPresenceChanged() {
+            const enabled = document.getElementById('enable-rpc').checked;
+            document.getElementById('rpc-fields').classList.toggle('opacity-50', !enabled);
+            document.getElementById('rpc-fields').classList.toggle('pointer-events-none', !enabled);
+            accounts.forEach(acc => {
+                if (acc.ws && acc.ws.readyState === WebSocket.OPEN) sendPresenceUpdate(acc);
+            });
+            if (isAnyAccountConnected()) pushConfigToHostBackend('update');
+        }
+
+        function renderAccountsList() {
+            const container = document.getElementById('accounts-list');
+            document.getElementById('account-count-badge').textContent = accounts.length;
+
+            const statusDotColors = { online: 'bg-discord-green', idle: 'bg-discord-yellow', dnd: 'bg-discord-red', invisible: 'bg-gray-500' };
+            const stateBadges = {
+                offline: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-white/10 text-gray-200">OFFLINE</span>`,
+                connecting: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-yellow-500/25 text-yellow-200">CONNECTING...</span>`,
+                online_joining: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-rose-500/25 text-rose-200">ONLINE • JOINING VC</span>`,
+                vc_active: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-500/25 text-emerald-200 border border-emerald-400/35">ONLINE • VC ACTIVE</span>`,
+                streaming: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-[#c81d37] text-white live-badge-pulse">LIVE • VC ACTIVE</span>`,
+                invalid_token: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-500/25 text-rose-200 border border-red-500/40">INVALID TOKEN</span>`,
+                error: `<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-500/25 text-rose-200">WS ERROR</span>`
+            };
+
+            container.innerHTML = accounts.map((acc, idx) => {
+                const isConnected = ['connecting', 'online_joining', 'vc_active', 'streaming'].includes(acc.connectionState);
+                const avatarHtml = acc.resolvedUser?.avatarUrl
+                    ? `<img src="${acc.resolvedUser.avatarUrl}" alt="Avatar" class="w-full h-full object-cover rounded-full">`
+                    : `<span>#${idx + 1}</span>`;
+
+                return `
+                <div class="glass-sub rounded-2xl p-3.5 ${isConnected ? 'border-emerald-400/45' : 'border-white/10'} hover:border-white/20 transition space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="relative w-8 h-8 rounded-full bg-gradient-to-br from-[#c81d37] to-[#7d1122] flex items-center justify-center text-xs font-bold text-white shrink-0">
+                                ${avatarHtml}
+                                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-black ${statusDotColors[acc.status]}"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <input type="text" value="${escapeHtml(acc.alias)}" onchange="updateAccountField('${acc.id}', 'alias', this.value)"
+                                    class="bg-transparent hover:bg-white/10 focus:bg-white/10 text-xs font-bold text-white px-1.5 py-0.5 rounded-lg border border-transparent focus:border-rose-400 outline-none w-full truncate transition">
+                                ${acc.resolvedUser ? `<div class="text-[10px] text-rose-300 font-mono px-1.5 truncate">@${escapeHtml(acc.resolvedUser.username)}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${stateBadges[acc.connectionState] || stateBadges.offline}
+                            <button type="button" onclick="removeAccountCard('${acc.id}')" title="Remove Account"
+                                class="w-6 h-6 rounded-full bg-white/10 hover:bg-discord-red/30 text-gray-300 hover:text-rose-200 flex items-center justify-center transition cursor-pointer">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <div class="relative flex items-center flex-1">
+                            <i class="fa-solid fa-key absolute left-3 text-gray-300 text-[11px]"></i>
+                            <input type="${acc.showToken ? 'text' : 'password'}" value="${escapeHtml(acc.token)}"
+                                oninput="updateAccountField('${acc.id}', 'token', this.value)"
+                                placeholder="Paste Discord Token..."
+                                class="w-full bg-black/50 border border-white/10 focus:border-rose-400 rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder-gray-400 font-mono outline-none transition">
+                            <button type="button" onclick="updateAccountField('${acc.id}', 'showToken', ${!acc.showToken})"
+                                class="absolute right-2.5 text-gray-300 hover:text-white text-[11px] p-1 cursor-pointer">
+                                <i class="fa-solid ${acc.showToken ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="verifyAccountToken('${acc.id}')" title="Verify Token"
+                            class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/12 text-[11px] font-semibold text-rose-200 hover:text-white transition shrink-0 cursor-pointer">
+                            Verify
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" inputmode="numeric" value="${escapeHtml(acc.guildId || '')}"
+                            oninput="updateAccountField('${acc.id}', 'guildId', this.value)"
+                            placeholder="Server ID (optional)"
+                            class="w-full bg-black/50 border border-white/10 focus:border-rose-400 rounded-full px-3 py-1.5 text-[11px] text-white placeholder-gray-400 font-mono outline-none transition">
+                        <input type="text" inputmode="numeric" value="${escapeHtml(acc.channelId || '')}"
+                            oninput="updateAccountField('${acc.id}', 'channelId', this.value)"
+                            placeholder="Channel ID (optional)"
+                            class="w-full bg-black/50 border border-white/10 focus:border-rose-400 rounded-full px-3 py-1.5 text-[11px] text-white placeholder-gray-400 font-mono outline-none transition">
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <select onchange="updateAccountField('${acc.id}', 'status', this.value)"
+                                class="bg-black/50 border border-white/10 rounded-full px-2.5 py-1 text-[10px] text-gray-200 outline-none focus:border-rose-400 cursor-pointer">
+                                <option value="online" ${acc.status === 'online' ? 'selected' : ''}>🟢 Online</option>
+                                <option value="idle" ${acc.status === 'idle' ? 'selected' : ''}>🌙 Idle</option>
+                                <option value="dnd" ${acc.status === 'dnd' ? 'selected' : ''}>⛔ DND</option>
+                                <option value="invisible" ${acc.status === 'invisible' ? 'selected' : ''}>⚫ Invis</option>
+                            </select>
+
+                            <button type="button" onclick="toggleAccountOverride('${acc.id}', 'mute')" title="${acc.mute ? 'Unmute Mic' : 'Mute Mic'}"
+                                class="w-7 h-7 rounded-full text-[11px] border flex items-center justify-center transition cursor-pointer ${acc.mute ? 'bg-discord-red/25 border-discord-red/60 text-rose-200' : 'bg-white/10 border-white/15 text-gray-200 hover:bg-white/20'}">
+                                <i class="fa-solid ${acc.mute ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                            </button>
+
+                            <button type="button" onclick="toggleAccountOverride('${acc.id}', 'deaf')" title="${acc.deaf ? 'Undeafen' : 'Deafen'}"
+                                class="w-7 h-7 rounded-full text-[11px] border flex items-center justify-center transition cursor-pointer ${acc.deaf ? 'bg-discord-red/25 border-discord-red/60 text-rose-200' : 'bg-white/10 border-white/15 text-gray-200 hover:bg-white/20'}">
+                                <i class="fa-solid fa-headphones"></i>
+                            </button>
+
+                            <button type="button" onclick="toggleAccountOverride('${acc.id}', 'video')" title="${acc.video ? 'Turn Camera OFF' : 'Turn Camera ON'}"
+                                class="w-7 h-7 rounded-full text-[11px] border flex items-center justify-center transition cursor-pointer ${acc.video ? 'bg-emerald-500/25 border-emerald-500/60 text-emerald-200' : 'bg-white/10 border-white/15 text-gray-200 hover:bg-white/20'}">
+                                <i class="fa-solid ${acc.video ? 'fa-video' : 'fa-video-slash'}"></i>
+                            </button>
+
+                            <button type="button" onclick="toggleAccountOverride('${acc.id}', 'screen')" title="${acc.screen ? 'Stop Screen Share' : 'Start Screen Share (Go Live)'}"
+                                class="w-7 h-7 rounded-full text-[11px] border flex items-center justify-center transition cursor-pointer ${acc.screen ? 'bg-[#c81d37] text-white border-rose-300/60 shadow-sm shadow-rose-900/60' : 'bg-white/10 border-white/15 text-gray-200 hover:bg-white/20'}">
+                                <i class="fa-solid fa-display"></i>
+                            </button>
+                        </div>
+
+                        ${isConnected
+                            ? `<button type="button" onclick="disconnectSingleById('${acc.id}')" class="px-3 py-1 rounded-full bg-discord-red/25 hover:bg-discord-red text-rose-200 hover:text-white border border-discord-red/50 text-[10px] font-bold transition cursor-pointer">Disconnect</button>`
+                            : `<button type="button" onclick="connectSingleById('${acc.id}')" class="px-3 py-1 rounded-full bg-[#c81d37]/30 hover:bg-[#c81d37] text-rose-100 hover:text-white border border-[#c81d37]/60 text-[10px] font-bold transition cursor-pointer">Connect</button>`
+                        }
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function buildPresencePayload(acc) {
+            const rpcEnabled = document.getElementById('enable-rpc').checked;
+            const rpcType = parseInt(document.getElementById('rpc-type').value, 10);
+            const rpcName = document.getElementById('rpc-name').value.trim() || 'BIOS ERA';
+            const rpcDetails = document.getElementById('rpc-details').value.trim();
+            const rpcUrl = document.getElementById('rpc-url').value.trim() || 'https://twitch.tv/discord';
+
+            const activities = [];
+            if (rpcEnabled && rpcName) {
+                const act = { name: rpcName, type: rpcType };
+                if (rpcDetails) act.details = rpcDetails;
+                if (rpcType === 1) act.url = rpcUrl;
+                activities.push(act);
+            }
+
+            return {
+                status: acc.status || 'online',
+                since: acc.status === 'idle' ? Date.now() : 0,
+                afk: acc.status === 'idle',
+                activities
+            };
+        }
+
+        function sendPresenceUpdate(acc) {
+            if (!acc.ws || acc.ws.readyState !== WebSocket.OPEN) return;
+            acc.ws.send(JSON.stringify({ op: 3, d: buildPresencePayload(acc) }));
+        }
+
+        function sendVoiceStateUpdate(acc) {
+            if (!acc.ws || acc.ws.readyState !== WebSocket.OPEN) return;
+            const { guildId, channelId } = getAccountTargetIds(acc);
+            acc.ws.send(JSON.stringify({
+                op: 4,
+                d: {
+                    guild_id: guildId,
+                    channel_id: channelId,
+                    self_mute: Boolean(acc.mute),
+                    self_deaf: Boolean(acc.deaf),
+                    self_video: Boolean(acc.video)
+                }
+            }));
+        }
+
+        function sendGoLiveStart(acc) {
+            if (!acc.ws || acc.ws.readyState !== WebSocket.OPEN) return;
+            const { guildId, channelId } = getAccountTargetIds(acc);
+            const userId = acc.resolvedUser?.id;
+
+            acc.ws.send(JSON.stringify({
+                op: 18,
+                d: { type: 'guild', guild_id: guildId, channel_id: channelId, preferred_region: null }
+            }));
+
+            if (userId) {
+                acc.streamKey = `guild:${guildId}:${channelId}:${userId}`;
+                setTimeout(() => {
+                    if (acc.ws && acc.ws.readyState === WebSocket.OPEN && acc.screen) {
+                        acc.ws.send(JSON.stringify({ op: 22, d: { stream_key: acc.streamKey, paused: false } }));
+                    }
+                }, 400);
+            }
+        }
+
+        function sendGoLiveStop(acc) {
+            if (!acc.ws || acc.ws.readyState !== WebSocket.OPEN) return;
+            const { guildId, channelId } = getAccountTargetIds(acc);
+            const userId = acc.resolvedUser?.id || '0';
+            const key = acc.streamKey || `guild:${guildId}:${channelId}:${userId}`;
+            acc.ws.send(JSON.stringify({ op: 19, d: { stream_key: key } }));
+            acc.streamKey = null;
+        }
+
+        function connectLiveGatewayAccount(acc, guildId, channelId) {
+            const token = sanitizeToken(acc.token);
+            if (!token) return;
+
+            if (acc.ws) {
+                acc.manualDisconnect = true;
+                try { acc.ws.close(); } catch (_) {}
+            }
+
+            acc.manualDisconnect = false;
+            acc.connectionState = 'connecting';
+            renderAccountsList();
+            updateAllTelemetry();
+
+            const ws = new WebSocket('wss://gateway.discord.gg/?v=10&encoding=json');
+            acc.ws = ws;
+
+            ws.onmessage = (event) => {
+                let payload;
+                try { payload = JSON.parse(event.data); } catch { return; }
+                const { op, d, t } = payload;
+
+                if (op === 10) {
+                    const interval = d.heartbeat_interval || 41250;
+                    clearInterval(acc.heartbeatTimer);
+                    acc.heartbeatTimer = setInterval(() => {
+                        if (ws.readyState === WebSocket.OPEN) {
+                            acc.lastHeartbeatSent = performance.now();
+                            ws.send(JSON.stringify({ op: 1, d: null }));
+                        }
+                    }, interval);
+
+                    acc.lastHeartbeatSent = performance.now();
+                    ws.send(JSON.stringify({ op: 1, d: null }));
+                    ws.send(JSON.stringify({
+                        op: 2,
+                        d: {
+                            token,
+                            capabilities: 16381,
+                            properties: { os: 'Windows', browser: 'Chrome', device: '', system_locale: 'en-US', browser_user_agent: navigator.userAgent },
+                            presence: buildPresencePayload(acc),
+                            compress: false
+                        }
+                    }));
+                }
+
+                if (op === 11 && acc.lastHeartbeatSent > 0) {
+                    const rtt = Math.max(12, Math.round(performance.now() - acc.lastHeartbeatSent));
+                    document.getElementById('metric-ping').textContent = `${rtt} ms`;
+                }
+
+                if (op === 0) {
+                    if (t === 'READY') {
+                        const user = d.user;
+                        const avatarUrl = user.avatar
+                            ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
+                            : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(user.id) >> 22n) % 6}.png`;
+                        acc.resolvedUser = { id: user.id, username: user.username, global_name: user.global_name || user.username, avatarUrl };
+                        acc.alias = user.global_name || user.username;
+                        acc.sessionId = d.session_id;
+                        acc.connectionState = 'online_joining';
+                        logGateway('READY', `${acc.alias} (@${user.username}) is ONLINE! Joining VC ${channelId}...`, 'text-emerald-400');
+                        sendVoiceStateUpdate(acc);
+                        renderAccountsList();
+                        updateAllTelemetry();
+                    }
+
+                    if (t === 'VOICE_STATE_UPDATE' && acc.resolvedUser && d.user_id === acc.resolvedUser.id) {
+                        if (d.channel_id === channelId) {
+                            acc.connectionState = acc.screen ? 'streaming' : 'vc_active';
+                            logGateway('VC ACTIVE', `${acc.alias}: Confirmed inside Voice Channel ${d.channel_id}!`, 'text-emerald-400 font-bold');
+                            if (acc.screen) sendGoLiveStart(acc);
+                            renderAccountsList();
+                            renderVoiceStage();
+                            updateStreamPreview();
+                            updateAllTelemetry();
+                            startUptimeTimerIfNeeded();
+                        }
+                    }
+                }
+            };
+
+            ws.onclose = (event) => {
+                clearInterval(acc.heartbeatTimer);
+                acc.ws = null;
+                if (acc.manualDisconnect) {
+                    acc.connectionState = 'offline';
+                    renderAccountsList();
+                    renderVoiceStage();
+                    updateAllTelemetry();
+                    return;
+                }
+                if (event.code === 4004) {
+                    acc.connectionState = 'invalid_token';
+                    logGateway('ERROR 4004', `${acc.alias}: Invalid Discord Token.`, 'text-red-400 font-bold');
+                } else if (document.getElementById('opt-reconnect').checked) {
+                    setTimeout(() => {
+                        if (!acc.manualDisconnect) connectLiveGatewayAccount(acc, guildId, channelId);
+                    }, 4000);
+                }
+                renderAccountsList();
+                renderVoiceStage();
+                updateAllTelemetry();
+            };
+        }
+
+        function connectAllAccounts() {
+            const validAccounts = accounts.filter(a => sanitizeToken(a.token).length > 0);
+            const staggerMs = parseInt(document.getElementById('stagger-slider').value, 10) || 0;
+
+            if (validAccounts.length === 0) {
+                showToast('Please paste at least one Discord Token!', 'error');
+                return;
+            }
+
+            const accountsWithTargets = validAccounts.map(acc => ({
+                acc,
+                targets: getAccountTargetIds(acc)
+            }));
+
+            const invalidTarget = accountsWithTargets.find(
+                item => !/^\d{15,22}$/.test(item.targets.guildId) || !/^\d{15,22}$/.test(item.targets.channelId)
+            );
+
+            if (invalidTarget) {
+                showToast(`Enter valid Server ID & Channel ID for ${invalidTarget.acc.alias}!`, 'error');
+                return;
+            }
+
+            if (voiceControlMode === 'global') syncGlobalToAllAccounts(false);
+
+            accountsWithTargets.forEach((item, idx) => {
+                const { acc, targets } = item;
+                const delay = idx * staggerMs;
+                const t = setTimeout(() => connectLiveGatewayAccount(acc, targets.guildId, targets.channelId), delay);
+                connectTimers.push(t);
+            });
+
+            pushConfigToHostBackend('start');
+        }
+
+        function connectSingleById(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+            const { guildId, channelId } = getAccountTargetIds(acc);
+
+            if (!sanitizeToken(acc.token)) {
+                showToast(`Paste a token for ${acc.alias} first!`, 'error');
+                return;
+            }
+            if (!/^\d{15,22}$/.test(guildId) || !/^\d{15,22}$/.test(channelId)) {
+                showToast(`Enter valid Server ID & Channel ID for ${acc.alias} first!`, 'error');
+                return;
+            }
+
+            connectLiveGatewayAccount(acc, guildId, channelId);
+            pushConfigToHostBackend('start');
+        }
+
+        function disconnectSingleById(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+            disconnectSingleAccount(acc, false);
+            renderAccountsList();
+            renderVoiceStage();
+            updateStreamPreview();
+            updateAllTelemetry();
+            pushConfigToHostBackend('update');
+        }
+
+        function disconnectSingleAccount(acc) {
+            acc.manualDisconnect = true;
+            clearInterval(acc.heartbeatTimer);
+            if (acc.ws && acc.ws.readyState === WebSocket.OPEN) {
+                try {
+                    if (acc.screen) sendGoLiveStop(acc);
+                    acc.ws.send(JSON.stringify({ op: 4, d: { guild_id: null, channel_id: null, self_mute: false, self_deaf: false, self_video: false } }));
+                    acc.ws.close(1000, 'User disconnected');
+                } catch (_) {}
+            }
+            acc.ws = null;
+            acc.connectionState = 'offline';
+            acc.voiceEndpoint = null;
+            acc.streamKey = null;
+        }
+
+        function disconnectAllAccounts() {
+            connectTimers.forEach(t => clearTimeout(t));
+            connectTimers = [];
+            accounts.forEach(acc => disconnectSingleAccount(acc));
+            stopUptimeTimer();
+            renderAccountsList();
+            renderVoiceStage();
+            updateAllTelemetry();
+            document.getElementById('live-stream-preview').classList.add('hidden');
+            document.getElementById('rtc-endpoint-bar').classList.add('hidden');
+            document.getElementById('metric-ping').textContent = '-- ms';
+            pushConfigToHostBackend('stop');
+            showToast('Disconnected all accounts.', 'info');
+        }
+
+        function updateAllTelemetry() {
+            const onlineCount = accounts.filter(a => ['online_joining', 'vc_active', 'streaming'].includes(a.connectionState)).length;
+            const vcActiveCount = accounts.filter(a => ['vc_active', 'streaming'].includes(a.connectionState)).length;
+            const streamCount = accounts.filter(a => a.connectionState === 'streaming').length;
+            const anyActive = isAnyAccountConnected();
+
+            document.getElementById('metric-connected').textContent = `${vcActiveCount}/${accounts.length}`;
+            document.getElementById('metric-streams').textContent = streamCount;
+
+            const headerDot = document.getElementById('header-dot');
+            const headerText = document.getElementById('header-pill-text');
+            headerText.textContent = `${onlineCount} Online • ${vcActiveCount} VC Active`;
+            headerDot.className = vcActiveCount > 0 ? 'w-2 h-2 rounded-full bg-discord-green animate-pulse' : 'w-2 h-2 rounded-full bg-gray-400';
+
+            const stageBadge = document.getElementById('stage-badge');
+            if (vcActiveCount > 0) {
+                stageBadge.textContent = `${vcActiveCount} VC Active`;
+                stageBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
+            } else if (anyActive) {
+                stageBadge.textContent = 'Joining...';
+                stageBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-yellow-500/20 text-yellow-300 shrink-0';
+            } else {
+                stageBadge.textContent = 'Idle';
+                stageBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-gray-200 border border-white/12 shrink-0';
+            }
+
+            const btnConnect = document.getElementById('btn-connect-all');
+            const btnDisconnect = document.getElementById('btn-disconnect-all');
+            const headerBtn = document.getElementById('header-connect-btn');
+
+            if (anyActive) {
+                btnConnect.disabled = true;
+                btnConnect.className = 'py-3 px-3 rounded-full bg-white/10 text-white/50 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-not-allowed';
+                btnDisconnect.disabled = false;
+                btnDisconnect.className = 'py-3 px-3 rounded-full bg-discord-red hover:bg-red-600 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-950/40 transition flex items-center justify-center gap-2 cursor-pointer';
+                headerBtn.onclick = disconnectAllAccounts;
+                headerBtn.className = 'px-4 py-2 rounded-full bg-discord-red hover:bg-red-600 text-xs font-bold text-white shadow-md transition flex items-center gap-1.5 cursor-pointer';
+                headerBtn.innerHTML = `<i class="fa-solid fa-phone-slash"></i><span>Disconnect All</span>`;
+            } else {
+                btnConnect.disabled = false;
+                btnConnect.className = 'py-3 px-3 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] hover:brightness-110 active:scale-[0.99] border border-rose-300/35 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-950/50 transition flex items-center justify-center gap-2 cursor-pointer';
+                btnDisconnect.disabled = true;
+                btnDisconnect.className = 'py-3 px-3 rounded-full bg-white/5 text-gray-400 border border-white/10 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-not-allowed';
+                headerBtn.onclick = connectAllAccounts;
+                headerBtn.className = 'px-4 py-2 rounded-full bg-gradient-to-r from-[#c81d37] to-[#8f1326] hover:brightness-110 border border-rose-300/35 text-xs font-bold text-white shadow-lg shadow-rose-950/50 transition flex items-center gap-1.5 cursor-pointer';
+                headerBtn.innerHTML = `<i class="fa-solid fa-bolt"></i><span>Connect All</span>`;
+            }
+        }
+
+        function renderVoiceStage() {
+            const stageEl = document.getElementById('voice-stage-members');
+            const activeMembers = accounts.filter(a => ['vc_active', 'streaming'].includes(a.connectionState));
+
+            if (activeMembers.length === 0) {
+                stageEl.innerHTML = `
+                    <div class="text-center py-6 text-xs text-gray-200">
+                        <i class="fa-solid fa-headset text-2xl mb-2 opacity-70 block text-rose-300"></i>
+                        Enter a Discord Token, Server ID & Voice Channel ID, then click <strong>Connect All</strong>.
+                    </div>
+                `;
+                return;
+            }
+
+            stageEl.innerHTML = activeMembers.map(acc => {
+                const avatarHtml = acc.resolvedUser?.avatarUrl
+                    ? `<img src="${acc.resolvedUser.avatarUrl}" alt="Avatar" class="w-full h-full object-cover rounded-full">`
+                    : `<span>${escapeHtml(acc.alias.slice(0, 2).toUpperCase())}</span>`;
+
+                return `
+                <div onclick="focusMemberStream('${acc.id}')" class="flex items-center justify-between px-3 py-2 rounded-full glass-sub hover:bg-white/10 transition cursor-pointer">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#c81d37] to-[#7d1122] flex items-center justify-center text-[11px] font-bold text-white shrink-0 ${!acc.mute ? 'speaking-ring' : ''}">
+                            ${avatarHtml}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-white flex items-center gap-1.5 truncate">
+                                <span class="truncate">${escapeHtml(acc.alias)}</span>
+                            </div>
+                            <div class="text-[10px] text-gray-300 font-mono truncate">
+                                ${acc.screen ? 'Go Live Screen Sharing' : (acc.video ? 'Camera Active' : 'VC Active')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${acc.mute ? '<i class="fa-solid fa-microphone-slash text-rose-400 text-xs"></i>' : '<i class="fa-solid fa-microphone text-emerald-400 text-xs"></i>'}
+                        ${acc.deaf ? '<i class="fa-solid fa-headphones text-rose-400 text-xs"></i>' : ''}
+                        ${acc.screen ? '<span class="px-2 py-0.5 rounded-full bg-[#c81d37] text-white text-[9px] font-extrabold tracking-wide live-badge-pulse">LIVE</span>' : ''}
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function focusMemberStream(accId) {
+            const acc = accounts.find(a => a.id === accId);
+            if (acc) updateStreamPreview(acc);
+        }
+
+        function updateStreamPreview(targetAcc = null) {
+            const previewBox = document.getElementById('live-stream-preview');
+            const activeMediaAcc = targetAcc || accounts.find(a => ['vc_active', 'streaming'].includes(a.connectionState) && (a.screen || a.video));
+
+            if (!activeMediaAcc) {
+                previewBox.classList.add('hidden');
+                return;
+            }
+
+            previewBox.classList.remove('hidden');
+            const isScreen = activeMediaAcc.screen;
+            const res = document.getElementById('screen-res').value;
+            const fps = document.getElementById('screen-fps').value;
+            const sourceName = document.getElementById('screen-source-name').value || 'Desktop Screen';
+            const shareAudio = document.getElementById('screen-audio').checked;
+
+            document.getElementById('preview-quality-badge').textContent = `${res} ${fps}`;
+            document.getElementById('preview-streamer-name').textContent = activeMediaAcc.alias;
+            document.getElementById('preview-center-icon').className = isScreen ? 'fa-solid fa-display text-lg' : 'fa-solid fa-video text-lg text-emerald-400';
+            document.getElementById('preview-source-title').textContent = isScreen ? `Sharing Screen: ${sourceName}` : `Camera Feed Active (${activeMediaAcc.alias})`;
+            document.getElementById('preview-sub-info').textContent = isScreen
+                ? `Go Live Stream Active (op: 18) • Audio ${shareAudio ? 'Enabled' : 'Muted'}`
+                : `Self Video Enabled (self_video: true) • ${res} ${fps}`;
+        }
+
+        function updateStreamConfig() {
+            if (isAnyAccountConnected()) updateStreamPreview();
+        }
+
+        function updateStaggerLabel(val) {
+            document.getElementById('stagger-value').textContent = `${val} ms`;
+        }
+
+        function handleRpcTypeChange() {
+            const type = document.getElementById('rpc-type').value;
+            document.getElementById('rpc-stream-url-wrapper').classList.toggle('hidden', type !== '1');
+        }
+
+        function startUptimeTimerIfNeeded() {
+            if (uptimeInterval) return;
+            uptimeSeconds = 0;
+            uptimeInterval = setInterval(() => {
+                uptimeSeconds++;
+                const h = String(Math.floor(uptimeSeconds / 3600)).padStart(2, '0');
+                const m = String(Math.floor((uptimeSeconds % 3600) / 60)).padStart(2, '0');
+                const s = String(uptimeSeconds % 60).padStart(2, '0');
+                document.getElementById('metric-uptime').textContent = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        function stopUptimeTimer() {
+            clearInterval(uptimeInterval);
+            uptimeInterval = null;
+            document.getElementById('metric-uptime').textContent = '00:00:00';
+        }
+
+        function openBulkModal() {
+            document.getElementById('bulk-modal').classList.remove('hidden');
+        }
+        function closeBulkModal() {
+            document.getElementById('bulk-modal').classList.add('hidden');
+        }
+        function processBulkImport() {
+            const raw = document.getElementById('bulk-tokens-textarea').value.trim();
+            if (!raw) {
+                showToast('Please paste at least one token.', 'error');
+                return;
+            }
+            const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+            let addedCount = 0;
+
+            lines.forEach(line => {
+                let alias = '';
+                let token = line;
+                if (line.includes(':') && !line.startsWith('http')) {
+                    const parts = line.split(':');
+                    alias = parts[0].trim();
+                    token = parts.slice(1).join(':').trim();
+                }
+                if (accounts.length === 1 && !accounts[0].token) {
+                    accounts[0].token = token;
+                    if (alias) accounts[0].alias = alias;
+                } else {
+                    addAccountCard(token, alias);
+                }
+                addedCount++;
+            });
+
+            renderAccountsList();
+            updateAllTelemetry();
+            document.getElementById('bulk-tokens-textarea').value = '';
+            closeBulkModal();
+            showToast(`Imported ${addedCount} account(s) successfully!`, 'success');
+        }
+
+        async function pasteToField(id) {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById(id).value = text.trim();
+                    showToast('Pasted from clipboard!', 'info');
+                }
+            } catch {
+                showToast('Press Ctrl+V to paste directly into the box.', 'info');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
